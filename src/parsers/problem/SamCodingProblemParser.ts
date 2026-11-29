@@ -1,9 +1,12 @@
 import { Sendable } from '../../models/Sendable';
 import { TaskBuilder } from '../../models/TaskBuilder';
 import { htmlToElement } from '../../utils/dom';
+import { request } from '../../utils/request';
 import { Parser } from '../Parser';
 
 export class SamCodingProblemParser extends Parser {
+  private contestNames = new Map<string, Promise<string | undefined>>();
+
   public getMatchPatterns(): string[] {
     return ['https://samcoding.uz/problems/*/*', 'https://samcoding.uz/contests/*/problems/*'];
   }
@@ -28,7 +31,7 @@ export class SamCodingProblemParser extends Parser {
 
     task.setName(title.textContent.replace(/\s+/g, ' ').trim());
 
-    const contestName = this.getContestName(elem, url);
+    const contestName = await this.getContestName(elem, url);
     if (contestName) {
       task.setCategory(contestName);
     }
@@ -59,7 +62,7 @@ export class SamCodingProblemParser extends Parser {
     return task.build();
   }
 
-  private getContestName(elem: Element, url: string): string | undefined {
+  private async getContestName(elem: Element, url: string): Promise<string | undefined> {
     const contestId = /\/(?:problems|contests)\/(\d+)\//.exec(new URL(url).pathname)?.[1];
     if (contestId === undefined) {
       return undefined;
@@ -75,6 +78,17 @@ export class SamCodingProblemParser extends Parser {
       return cardName;
     }
 
-    return clean(elem.querySelector(`.breadcrumb a[href$="/contests/${contestId}"]`));
+    // Problems opened from a contest do not mention the contest on the page, the contest page itself does
+    if (!this.contestNames.has(contestId)) {
+      const contestUrl = `${new URL(url).origin}/contests/${contestId}`;
+      this.contestNames.set(
+        contestId,
+        request(contestUrl)
+          .then(body => clean(htmlToElement(body).querySelector('.breadcrumb .breadcrumb-item.active')))
+          .catch((): undefined => undefined),
+      );
+    }
+
+    return this.contestNames.get(contestId);
   }
 }
