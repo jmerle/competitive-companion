@@ -63,7 +63,8 @@ export class SamCodingContestParser extends ContestParser<string> {
     const parsedUrl = new URL(url);
     const contestId = this.getContestId(url);
 
-    const linkPattern = new RegExp(`^/(?:contests/${contestId}/problems|problems/${contestId})/[^/]+$`);
+    // "/contests/<contest>/problems/pdf" has the statements of all problems as a single PDF, it is not a problem
+    const linkPattern = new RegExp(`^/(?:contests/${contestId}/problems|problems/${contestId})/(?!pdf$)[^/]+$`, 'i');
     const links = [...elem.querySelectorAll('a[href*="/problems/"]')]
       .map(el => new URL(el.getAttribute('href'), parsedUrl))
       .filter(link => link.origin === parsedUrl.origin && linkPattern.test(link.pathname))

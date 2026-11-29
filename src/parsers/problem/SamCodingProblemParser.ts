@@ -9,7 +9,12 @@ export class SamCodingProblemParser extends Parser {
   }
 
   public getExcludedMatchPatterns(): string[] {
-    return ['https://samcoding.uz/problems/*/*/*', 'https://samcoding.uz/contests/*/problems/*/*'];
+    return [
+      'https://samcoding.uz/problems/*/*/*',
+      'https://samcoding.uz/contests/*/problems/*/*',
+      // The statements of all problems of a contest as a single PDF
+      'https://samcoding.uz/contests/*/problems/pdf',
+    ];
   }
 
   public async parse(url: string, html: string): Promise<Sendable> {
