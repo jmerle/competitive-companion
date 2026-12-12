@@ -3,7 +3,7 @@
 let host: HTMLDivElement = null;
 let messageElem: HTMLDivElement = null;
 
-function ensureHost(): void {
+export function ensureHost(): void {
   if (host !== null && document.documentElement.contains(host)) {
     return;
   }
@@ -44,7 +44,6 @@ function ensureHost(): void {
 
 export function showNotice(message: string, autoHideMs = 0): void {
   // No on-page popup: only log, so the page stays untouched
-  // eslint-disable-next-line no-console
   console.log(`[CP Editor] ${message}`, autoHideMs);
 }
 
