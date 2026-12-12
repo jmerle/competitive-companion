@@ -54,7 +54,15 @@ export class CodeChefNewProblemParser extends Parser {
       task.setTimeLimit(parseFloat(/([0-9.]+) secs/.exec(timeLimitElem.textContent)[1]) * 1000);
     }
 
-    task.setMemoryLimit(256);
+    // e.g. "Memory limit1.5 GB" or "Memory limit 256 MB"
+    const memoryMatch =
+      timeLimitElem !== null ? /Memory limit\s*([0-9.]+)\s*(GB|MB)/i.exec(timeLimitElem.textContent) : null;
+    if (memoryMatch !== null) {
+      const value = parseFloat(memoryMatch[1]);
+      task.setMemoryLimit(Math.round(memoryMatch[2].toUpperCase() === 'GB' ? value * 1024 : value));
+    } else {
+      task.setMemoryLimit(256);
+    }
 
     return task.build();
   }

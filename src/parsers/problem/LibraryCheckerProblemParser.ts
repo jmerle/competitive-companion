@@ -1,6 +1,7 @@
 import { Sendable } from '../../models/Sendable';
 import { TaskBuilder } from '../../models/TaskBuilder';
 import { htmlToElement } from '../../utils/dom';
+import { htmlWhenReady } from '../../utils/examples';
 import { Parser } from '../Parser';
 
 export class LibraryCheckerProblemParser extends Parser {
@@ -9,7 +10,8 @@ export class LibraryCheckerProblemParser extends Parser {
   }
 
   public async parse(url: string, html: string): Promise<Sendable> {
-    const elem = htmlToElement(html);
+    // The page draws the statement after loading; wait for the samples if they aren't there yet
+    const elem = htmlToElement(await htmlWhenReady('.MuiContainer-maxWidthLg pre + pre', html));
     const task = new TaskBuilder('Library Checker').setUrl(url);
 
     const container = elem.querySelector('.MuiContainer-root.MuiContainer-maxWidthLg');
