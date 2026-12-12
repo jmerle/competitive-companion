@@ -91,6 +91,9 @@ export async function runSubmission(handoff: Handoff, site: SiteDefinition, brid
     settings: await loadSettings(),
     bridge,
   };
+  if (typeof job.autoSubmit === 'boolean') {
+    ctx.settings.autoSubmit = job.autoSubmit;
+  }
 
   if (site.submitPage && !handoff.navigated) {
     const target = site.submitPage(new URL(location.href), ctx);
