@@ -1,0 +1,26 @@
+// Builds the full local C++ file for a LeetCode problem: helpers + LeetCode's starter code + main().
+// On submit only "class Solution" is pasted, so the helpers never reach LeetCode.
+
+const CPP_HEAD =
+  '#include <bits/stdc++.h>\nusing namespace std;\n\n// ===== LOCAL ONLY: on LeetCode only "class Solution" is pasted =====\nstruct ListNode { int val; ListNode *next; ListNode() : val(0), next(nullptr) {} ListNode(int x) : val(x), next(nullptr) {} ListNode(int x, ListNode *n) : val(x), next(n) {} };\nstruct TreeNode { int val; TreeNode *left, *right; TreeNode() : val(0), left(nullptr), right(nullptr) {} TreeNode(int x) : val(x), left(nullptr), right(nullptr) {} TreeNode(int x, TreeNode *l, TreeNode *r) : val(x), left(l), right(r) {} };\nstring readLine() { string s; getline(cin, s); if (!s.empty() && s.back() == \'\\r\') s.pop_back(); return s; }\nvector<string> tokens(const string& s) { istringstream is(s); vector<string> v; string t; while (is >> t) v.push_back(t); return v; }\ntemplate <class T> T parseOne(const string& s) {\n  if constexpr (is_same_v<T, string>) return s;\n  else if constexpr (is_same_v<T, char>) return s.empty() ? \' \' : s[0];\n  else if constexpr (is_same_v<T, bool>) return s == "true" || s == "1";\n  else { istringstream is(s); T x{}; is >> x; return x; }\n}\ntemplate <class T> struct IsVec : false_type {};\ntemplate <class T> struct IsVec<vector<T>> : true_type {};\nListNode* makeList(const vector<string>& v) { ListNode d; ListNode* c = &d; for (auto& t : v) c = c->next = new ListNode(stoi(t)); return d.next; }\nTreeNode* makeTree(const vector<string>& v) {\n  if (v.empty() || v[0] == "null") return nullptr;\n  TreeNode* root = new TreeNode(stoi(v[0])); queue<TreeNode*> q; q.push(root); size_t i = 1;\n  while (!q.empty() && i < v.size()) {\n    TreeNode* n = q.front(); q.pop();\n    if (i < v.size() && v[i] != "null") q.push(n->left = new TreeNode(stoi(v[i]))); i++;\n    if (i < v.size() && v[i] != "null") q.push(n->right = new TreeNode(stoi(v[i]))); i++;\n  }\n  return root;\n}\ntemplate <class T> T readArg() {  // int, long long, double, char, bool, string, vector<T>, vector<vector<T>>, ListNode*, TreeNode*\n  if constexpr (is_same_v<T, ListNode*>) return makeList(tokens(readLine()));\n  else if constexpr (is_same_v<T, TreeNode*>) return makeTree(tokens(readLine()));\n  else if constexpr (IsVec<T>::value) {\n    using E = typename T::value_type; T v;\n    if constexpr (IsVec<E>::value) { int rows = stoi(readLine()); for (int i = 0; i < rows; i++) v.push_back(readArg<E>()); }\n    else if constexpr (is_same_v<E, string>) { string line = readLine(); if (!line.empty()) for (auto& t : tokens(line)) v.push_back(t); }\n    else { for (auto& t : tokens(readLine())) v.push_back(parseOne<E>(t)); }\n    return v;\n  } else return parseOne<T>(readLine());\n}\nvoid out(const string& s) { cout << s << "\\n"; }\nvoid out(const char* s) { cout << s << "\\n"; }\nvoid out(bool b) { cout << (b ? "true" : "false") << "\\n"; }\nvoid out(char c) { cout << c << "\\n"; }\nvoid out(double x) { cout << fixed << setprecision(5) << x << "\\n"; }\nvoid out(ListNode* h) { bool f = true; for (; h; h = h->next) { cout << (f ? "" : " ") << h->val; f = false; } cout << "\\n"; }\nvoid out(TreeNode* r) {\n  vector<string> v; queue<TreeNode*> q; q.push(r);\n  while (!q.empty()) { TreeNode* n = q.front(); q.pop(); if (!n) { v.push_back("null"); continue; } v.push_back(to_string(n->val)); q.push(n->left); q.push(n->right); }\n  while (!v.empty() && v.back() == "null") v.pop_back();\n  for (size_t i = 0; i < v.size(); i++) cout << (i ? " " : "") << v[i]; cout << "\\n";\n}\ntemplate <class T> void out(const T& x) {\n  if constexpr (IsVec<T>::value) {\n    if constexpr (IsVec<typename T::value_type>::value) { for (auto& r : x) out(r); }\n    else { for (size_t i = 0; i < x.size(); i++) { if (i) cout << " "; if constexpr (is_same_v<typename T::value_type, bool>) cout << (x[i] ? "true" : "false"); else cout << x[i]; } cout << "\\n"; }\n  } else cout << x << "\\n";\n}\ntemplate <class... A> struct Tag {};\ntemplate <class... A> tuple<decay_t<A>...> readArgs(Tag<A...>) { tuple<decay_t<A>...> t; apply([](auto&... x) { ((x = readArg<decay_t<decltype(x)>>()), ...); }, t); return t; }\ntemplate <class R, class C, class... A> void run(R (C::*f)(A...)) {\n  C sol; auto args = readArgs(Tag<A...>{});\n  if constexpr (is_void_v<R>) { apply([&](auto&... x) { (sol.*f)(x...); }, args); out(get<0>(args)); }\n  else out(apply([&](auto&... x) { return (sol.*f)(x...); }, args));\n}\n// ====================================================================\n\n';
+
+export function buildLeetCodeCpp(snippet: string, metaData: string): string {
+  let meta: any;
+  try {
+    meta = JSON.parse(metaData || '{}');
+  } catch (err) {
+    meta = {};
+  }
+
+  let main: string;
+  if (typeof meta.classname === 'string') {
+    // Design problems (e.g. LRUCache): the calls come as a list of operations
+    main = `int main() {\n    // Design problem: create ${meta.classname} and call its methods here\n}\n`;
+  } else if (typeof meta.name === 'string') {
+    main = `int main() { run(&Solution::${meta.name}); }\n`;
+  } else {
+    main = 'int main() {\n}\n';
+  }
+
+  return CPP_HEAD + snippet.trim() + '\n\n' + main;
+}

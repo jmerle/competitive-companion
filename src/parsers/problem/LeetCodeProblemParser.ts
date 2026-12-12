@@ -2,6 +2,7 @@ import { Sendable } from '../../models/Sendable';
 import { TaskBuilder } from '../../models/TaskBuilder';
 import { htmlToElement } from '../../utils/dom';
 import { assignmentsToLines, plainValue } from '../../utils/examples';
+import { buildLeetCodeCpp } from '../../utils/leetcodeTemplate';
 import { Parser } from '../Parser';
 
 interface LeetCodeQuestion {
@@ -9,6 +10,8 @@ interface LeetCodeQuestion {
   title: string;
   content: string;
   exampleTestcaseList: string[];
+  metaData?: string;
+  codeSnippets?: { langSlug: string; code: string }[];
 }
 
 export class LeetCodeProblemParser extends Parser {
@@ -25,7 +28,7 @@ export class LeetCodeProblemParser extends Parser {
     const task = new TaskBuilder('LeetCode').setUrl(url);
     const slug = /\/problems\/([^/?#]+)/.exec(url)[1];
 
-    let question: LeetCodeQuestion = null;
+    let question: LeetCodeQuestion;
     try {
       question = await this.fetchQuestion(new URL(url).origin, slug);
     } catch (err) {
@@ -63,7 +66,14 @@ export class LeetCodeProblemParser extends Parser {
     task.setTimeLimit(2000);
     task.setMemoryLimit(256);
 
-    return task.build();
+    const built = task.build();
+    const cpp =
+      question !== null ? (question.codeSnippets || []).find(snippet => snippet.langSlug === 'cpp') : undefined;
+    if (cpp !== undefined) {
+      // CP Editor opens this as the new file instead of the normal template
+      (built as any).cpeditorCode = buildLeetCodeCpp(cpp.code, question.metaData);
+    }
+    return built;
   }
 
   private async fetchQuestion(origin: string, slug: string): Promise<LeetCodeQuestion> {
@@ -83,7 +93,7 @@ export class LeetCodeProblemParser extends Parser {
       headers,
       body: JSON.stringify({
         query:
-          'query q($titleSlug: String!) { question(titleSlug: $titleSlug) { questionFrontendId title content exampleTestcaseList } }',
+          'query q($titleSlug: String!) { question(titleSlug: $titleSlug) { questionFrontendId title content exampleTestcaseList metaData codeSnippets { langSlug code } } }',
         variables: { titleSlug: slug },
       }),
     });
