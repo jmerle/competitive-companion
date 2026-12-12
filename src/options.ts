@@ -5,6 +5,9 @@ const customPortsInput = document.querySelector<HTMLInputElement>('#custom-ports
 const customRulesContainer = document.querySelector<HTMLDivElement>('#custom-rules-container');
 const requestTimeoutInput = document.querySelector<HTMLInputElement>('#request-timeout');
 const debugModeInput = document.querySelector<HTMLInputElement>('#debug-mode');
+const submitModeInput = document.querySelector<HTMLSelectElement>('#submit-mode');
+const submitCppStandardInput = document.querySelector<HTMLSelectElement>('#submit-cpp-standard');
+const submitPythonInput = document.querySelector<HTMLSelectElement>('#submit-python');
 
 function updateCustomRules(): void {
   const rows = customRulesContainer.querySelectorAll('.custom-rules-row');
@@ -158,5 +161,47 @@ config
   .get('debugMode')
   .then(value => {
     debugModeInput.checked = value;
+  })
+  .catch(noop);
+
+submitModeInput.addEventListener('change', function (): void {
+  config
+    .set('submitMode', this.value === 'fill' ? 'fill' : 'auto')
+    .then(noop)
+    .catch(noop);
+});
+
+submitCppStandardInput.addEventListener('change', function (): void {
+  config
+    .set('submitCppStandard', Number(this.value) || 0)
+    .then(noop)
+    .catch(noop);
+});
+
+submitPythonInput.addEventListener('change', function (): void {
+  config
+    .set('submitPython', this.value === 'pypy' ? 'pypy' : 'cpython')
+    .then(noop)
+    .catch(noop);
+});
+
+config
+  .get('submitMode')
+  .then(value => {
+    submitModeInput.value = value;
+  })
+  .catch(noop);
+
+config
+  .get('submitCppStandard')
+  .then(value => {
+    submitCppStandardInput.value = String(value);
+  })
+  .catch(noop);
+
+config
+  .get('submitPython')
+  .then(value => {
+    submitPythonInput.value = value;
   })
   .catch(noop);

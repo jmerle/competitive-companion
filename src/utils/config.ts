@@ -5,6 +5,11 @@ interface ConfigItems {
   customRules: [string, string][];
   requestTimeout: number;
   debugMode: boolean;
+  // Submitting from CP Editor: 'auto' fills the form and clicks Submit, 'fill' only fills it
+  submitMode: 'auto' | 'fill';
+  // Preferred C++ standard (e.g. 17 or 20); 0 picks the newest the site offers
+  submitCppStandard: number;
+  submitPython: 'cpython' | 'pypy';
 }
 
 class Config {
@@ -13,6 +18,9 @@ class Config {
     customRules: [],
     requestTimeout: 500,
     debugMode: false,
+    submitMode: 'auto',
+    submitCppStandard: 0,
+    submitPython: 'cpython',
   };
 
   public async get<T extends keyof ConfigItems>(key: T): Promise<ConfigItems[T]> {
