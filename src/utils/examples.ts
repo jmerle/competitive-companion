@@ -38,6 +38,32 @@ export function splitTopLevel(text: string, separator: string): string[] {
   return parts;
 }
 
+function unquote(value: string): string {
+  const v = value.trim();
+  if (v.length >= 2 && ((v[0] === '"' && v[v.length - 1] === '"') || (v[0] === "'" && v[v.length - 1] === "'"))) {
+    return v.slice(1, -1).replace(/\\(["'\\])/g, '$1');
+  }
+  return v;
+}
+
+/**
+ * Makes a LeetCode style value readable by cin/scanf: "abc" -> abc, [1,2,3] -> 1 2 3,
+ * ["a","b"] -> a b, [[1,2],[3,4]] -> "1 2" and "3 4" on separate lines.
+ */
+export function plainValue(value: string): string {
+  const v = value.trim();
+  if (v.startsWith('[') && v.endsWith(']')) {
+    const parts = splitTopLevel(v.slice(1, -1), ',')
+      .map(part => part.trim())
+      .filter(part => part.length > 0);
+    if (parts.length > 0 && parts.every(part => part.startsWith('['))) {
+      return parts.map(plainValue).join('\n');
+    }
+    return parts.map(unquote).join(' ');
+  }
+  return unquote(v);
+}
+
 /**
  * Turns "nums = [2,7,11,15], target = 9" (or the same on several lines) into
  * "[2,7,11,15]\n9\n": one value per line, in the order given, the format LeetCode
@@ -68,7 +94,7 @@ export function assignmentsToLines(text: string): string {
     }
   }
 
-  return values.join('\n') + '\n';
+  return values.map(plainValue).join('\n') + '\n';
 }
 
 /**

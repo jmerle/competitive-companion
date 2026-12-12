@@ -1,7 +1,7 @@
 import { Sendable } from '../../models/Sendable';
 import { TaskBuilder } from '../../models/TaskBuilder';
 import { htmlToElement } from '../../utils/dom';
-import { assignmentsToLines, htmlWhenReady } from '../../utils/examples';
+import { assignmentsToLines, plainValue, htmlWhenReady } from '../../utils/examples';
 import { Parser } from '../Parser';
 
 export class LintCodeProblemParser extends Parser {
@@ -45,7 +45,7 @@ export class LintCodeProblemParser extends Parser {
     });
 
     inputs.forEach((input, i) =>
-      task.addTest(assignmentsToLines(input), i < outputs.length ? outputs[i].trim() + '\n' : ''),
+      task.addTest(assignmentsToLines(input), i < outputs.length ? plainValue(outputs[i]) + '\n' : ''),
     );
 
     task.setTimeLimit(2000);

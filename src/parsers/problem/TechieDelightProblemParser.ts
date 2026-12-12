@@ -1,7 +1,7 @@
 import { Sendable } from '../../models/Sendable';
 import { TaskBuilder } from '../../models/TaskBuilder';
 import { htmlToElement } from '../../utils/dom';
-import { assignmentsToLines, htmlWhenReady } from '../../utils/examples';
+import { assignmentsToLines, plainValue, htmlWhenReady } from '../../utils/examples';
 import { Parser } from '../Parser';
 
 export class TechieDelightProblemParser extends Parser {
@@ -25,7 +25,7 @@ export class TechieDelightProblemParser extends Parser {
     let output = '';
     const flush = (): void => {
       if (input.trim().length > 0 && output.trim().length > 0) {
-        task.addTest(assignmentsToLines(input), output.trim() + '\n');
+        task.addTest(assignmentsToLines(input), plainValue(output) + '\n');
       }
       input = '';
       output = '';

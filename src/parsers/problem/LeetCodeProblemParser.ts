@@ -1,7 +1,7 @@
 import { Sendable } from '../../models/Sendable';
 import { TaskBuilder } from '../../models/TaskBuilder';
 import { htmlToElement } from '../../utils/dom';
-import { assignmentsToLines } from '../../utils/examples';
+import { assignmentsToLines, plainValue } from '../../utils/examples';
 import { Parser } from '../Parser';
 
 interface LeetCodeQuestion {
@@ -37,7 +37,10 @@ export class LeetCodeProblemParser extends Parser {
       const outputs = this.extractOutputs(question.content || '');
       const inputs = question.exampleTestcaseList || [];
       inputs.forEach((input, i) => {
-        task.addTest(input.trim() + '\n', i < outputs.length ? outputs[i] + '\n' : '');
+        task.addTest(
+          input.trim().split(/\r?\n/).map(plainValue).join('\n') + '\n',
+          i < outputs.length ? plainValue(outputs[i]) + '\n' : '',
+        );
       });
     } else {
       // Fall back to the page itself
@@ -52,7 +55,7 @@ export class LeetCodeProblemParser extends Parser {
         const inputs = this.extractLabelled(description, /^Input:?$/i);
         const outputs = this.extractLabelled(description, /^Output:?$/i);
         inputs.forEach((input, i) =>
-          task.addTest(assignmentsToLines(input), i < outputs.length ? outputs[i] + '\n' : ''),
+          task.addTest(assignmentsToLines(input), i < outputs.length ? plainValue(outputs[i]) + '\n' : ''),
         );
       }
     }

@@ -1,7 +1,7 @@
 import { Sendable } from '../../models/Sendable';
 import { TaskBuilder } from '../../models/TaskBuilder';
 import { htmlToElement } from '../../utils/dom';
-import { assignmentsToLines, htmlWhenReady } from '../../utils/examples';
+import { assignmentsToLines, plainValue, htmlWhenReady } from '../../utils/examples';
 import { Parser } from '../Parser';
 
 export class GeeksforGeeksProblemParser extends Parser {
@@ -22,7 +22,7 @@ export class GeeksforGeeksProblemParser extends Parser {
       const text = pre.textContent.replace(/ /g, ' ');
       const match = /Input\s*:?\s*([\s\S]*?)\s*Output\s*:?\s*([\s\S]*?)\s*(?:Explanation\s*:|$)/i.exec(text);
       if (match !== null) {
-        task.addTest(assignmentsToLines(match[1]), match[2].trim() + '\n');
+        task.addTest(assignmentsToLines(match[1]), plainValue(match[2]) + '\n');
       }
     });
 
