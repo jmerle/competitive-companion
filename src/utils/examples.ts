@@ -48,7 +48,7 @@ function unquote(value: string): string {
 
 /**
  * Makes a LeetCode style value readable by cin/scanf: "abc" -> abc, [1,2,3] -> 1 2 3,
- * ["a","b"] -> a b, [[1,2],[3,4]] -> "1 2" and "3 4" on separate lines.
+ * ["a","b"] -> a b, [[1,2],[3,4]] -> the row count, then "1 2" and "3 4" on separate lines.
  */
 export function plainValue(value: string): string {
   const v = value.trim();
@@ -57,7 +57,7 @@ export function plainValue(value: string): string {
       .map(part => part.trim())
       .filter(part => part.length > 0);
     if (parts.length > 0 && parts.every(part => part.startsWith('['))) {
-      return parts.map(plainValue).join('\n');
+      return [String(parts.length), ...parts.map(plainValue)].join('\n');
     }
     return parts.map(unquote).join(' ');
   }
