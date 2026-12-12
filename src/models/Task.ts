@@ -3,6 +3,7 @@ import { browser } from '../utils/browser';
 import { config } from '../utils/config';
 import { sendToBackground } from '../utils/messaging';
 import { noop } from '../utils/noop';
+import { buildCpTemplate } from '../utils/cpTemplate';
 import { uuidv4 } from '../utils/random';
 import { Batch } from './Batch';
 import { InputConfiguration, OutputConfiguration } from './IOConfiguration';
@@ -57,7 +58,31 @@ export class Task implements Sendable {
     public batch: Batch,
   ) {}
 
+  /**
+   * For CP Editor: a ready C++ file whose solve() already reads the input, worked out from the samples.
+   * Not for interactive problems or function-style sites (those get their own starter file).
+   */
+  private addCpEditorFile(): void {
+    const self = this as any;
+    if (self.cpeditorCode || self.cpeditorCpCode || this.interactive) {
+      return;
+    }
+    if (/leetcode\.|geeksforgeeks\.org|lintcode\.com|naukri\.com|techiedelight\.com/.test(this.url || '')) {
+      return;
+    }
+    try {
+      const code = buildCpTemplate(this.tests.map(test => test.input));
+      if (code !== null) {
+        self.cpeditorCpCode = code;
+      }
+    } catch (err) {
+      // Never let this stop the problem from being sent
+    }
+  }
+
   public async send(): Promise<void> {
+    this.addCpEditorFile();
+
     return new Promise((resolve, reject) => {
       config
         .get('debugMode')
