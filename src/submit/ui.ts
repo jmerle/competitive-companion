@@ -43,16 +43,9 @@ function ensureHost(): void {
 }
 
 export function showNotice(message: string, autoHideMs = 0): void {
-  ensureHost();
-  messageElem.textContent = message;
-  if (autoHideMs > 0) {
-    const current = host;
-    setTimeout(() => {
-      if (host === current) {
-        hideNotice();
-      }
-    }, autoHideMs);
-  }
+  // No on-page popup: only log, so the page stays untouched
+  // eslint-disable-next-line no-console
+  console.log(`[CP Editor] ${message}`, autoHideMs);
 }
 
 export function hideNotice(): void {

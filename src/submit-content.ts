@@ -41,7 +41,7 @@ async function loadSettings(): Promise<SubmitSettings> {
   const cppStandard = await config.get('submitCppStandard');
   const python = await config.get('submitPython');
   return {
-    autoSubmit: mode !== 'fill',
+    autoSubmit: mode === 'auto',
     prefs: {
       cppStandard: Number.isInteger(cppStandard) ? cppStandard : defaultLanguagePreferences.cppStandard,
       python: python === 'pypy' ? 'pypy' : 'cpython',

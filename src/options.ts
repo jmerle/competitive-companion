@@ -166,7 +166,7 @@ config
 
 submitModeInput.addEventListener('change', function (): void {
   config
-    .set('submitMode', this.value === 'fill' ? 'fill' : 'auto')
+    .set('submitMode', this.value === 'auto' ? 'auto' : 'fill')
     .then(noop)
     .catch(noop);
 });

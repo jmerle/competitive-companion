@@ -18,7 +18,7 @@ class Config {
     customRules: [],
     requestTimeout: 500,
     debugMode: false,
-    submitMode: 'auto',
+    submitMode: 'fill',
     submitCppStandard: 0,
     submitPython: 'cpython',
   };
