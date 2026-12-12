@@ -23,6 +23,8 @@ export interface SubmitJob {
   // CP Editor's language name: "C++", "Java" or "Python"
   language: string;
   source: string;
+  // Set by CP Editor ("Also click the site's Submit button"); overrides the extension option when present
+  autoSubmit?: boolean;
 }
 
 const HANDOFF_REGEX = /(^#|&)cpeditor-submit=(\d{1,5}):([0-9a-f]{32})/i;
