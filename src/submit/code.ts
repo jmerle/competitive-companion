@@ -200,10 +200,49 @@ export function stripLocalDriver(source: string, kind: LanguageKind): string {
   return result.replace(/\s+$/, '') + '\n';
 }
 
+/** Returns only the `class Solution` block (C++, Java or Python), or null if there is none. */
+export function extractSolutionClass(source: string, kind: LanguageKind): string | null {
+  if (kind === 'python') {
+    const lines = source.split(/\r?\n/);
+    const start = lines.findIndex(line => /^class\s+Solution\b/.test(line));
+    if (start === -1) {
+      return null;
+    }
+    let end = start + 1;
+    while (end < lines.length && (lines[end].trim() === '' || /^[ \t]/.test(lines[end]))) {
+      end++;
+    }
+    return lines.slice(start, end).join('\n').trimEnd() + '\n';
+  }
+  const match = /(^|\n)[ \t]*(public\s+)?class\s+Solution\b[^{;]*\{/.exec(source);
+  if (match === null) {
+    return null;
+  }
+  const start = match.index + match[1].length;
+  const open = match.index + match[0].length - 1;
+  const close = findMatchingBrace(source, open);
+  if (close === -1) {
+    return null;
+  }
+  let end = close + 1;
+  if (kind === 'cpp') {
+    const semi = /^\s*;/.exec(source.slice(end));
+    end += semi !== null ? semi[0].length : 0;
+    return source.slice(start, end).trim().replace(/\}$/, '};') + '\n';
+  }
+  return source.slice(start, end).trim() + '\n';
+}
+
 export function prepareSource(source: string, kind: LanguageKind, functionStyle: boolean): string {
   const marked = extractMarkedRegion(source);
   if (marked !== null) {
     return marked;
   }
-  return functionStyle ? stripLocalDriver(source, kind) : source;
+  if (!functionStyle) {
+    // Codeforces, CodeChef, AtCoder...: the whole file, exactly as written
+    return source;
+  }
+  // LeetCode-style: only the Solution class (the site adds its own includes and main)
+  const solution = extractSolutionClass(source, kind);
+  return solution !== null ? solution : stripLocalDriver(source, kind);
 }
