@@ -97,6 +97,44 @@
     </section>
 
     <section>
+      <h3>Submitting from CP Editor</h3>
+
+      <label for="submit-mode">When you click Submit in CP Editor:</label>
+      <select id="submit-mode">
+        <option value="auto">Fill in the code and language, then click Submit</option>
+        <option value="fill">Only fill in the code and language</option>
+      </select>
+
+      <br />
+      <br />
+
+      <label for="submit-cpp-standard">C++ version:</label>
+      <select id="submit-cpp-standard">
+        <option value="0">Newest the site offers</option>
+        <option value="23">C++23</option>
+        <option value="20">C++20</option>
+        <option value="17">C++17</option>
+        <option value="14">C++14</option>
+        <option value="11">C++11</option>
+      </select>
+
+      <br />
+      <br />
+
+      <label for="submit-python">Python:</label>
+      <select id="submit-python">
+        <option value="cpython">Python 3 (CPython)</option>
+        <option value="pypy">PyPy 3 when the site has it</option>
+      </select>
+
+      <p class="description">
+        CP Editor opens the problem with a one-time code in the address. The extension fetches your solution from CP
+        Editor on this computer, fills in the site's submit form and, if allowed above, clicks Submit. It never fills in
+        passwords or judge IDs and stops at captchas; finish those yourself and click Submit.
+      </p>
+    </section>
+
+    <section>
       <h3>Debugging</h3>
 
       <input type="checkbox" id="debug-mode" />

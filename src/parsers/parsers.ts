@@ -72,6 +72,13 @@ import { CodeChefNewProblemParser } from './problem/CodeChefNewProblemParser';
 import { CodeChefOldProblemParser } from './problem/CodeChefOldProblemParser';
 import { CodeDrillsProblemParser } from './problem/CodeDrillsProblemParser';
 import { CodeforcesProblemParser } from './problem/CodeforcesProblemParser';
+import { Code360ProblemParser } from './problem/Code360ProblemParser';
+import { CodebreakerProblemParser } from './problem/CodebreakerProblemParser';
+import { GeeksforGeeksProblemParser } from './problem/GeeksforGeeksProblemParser';
+import { LeetCodeProblemParser } from './problem/LeetCodeProblemParser';
+import { LintCodeProblemParser } from './problem/LintCodeProblemParser';
+import { NTHUOnlineJudgeProblemParser } from './problem/NTHUOnlineJudgeProblemParser';
+import { TechieDelightProblemParser } from './problem/TechieDelightProblemParser';
 import { CodeMarshalProblemParser } from './problem/CodeMarshalProblemParser';
 import { CodeRunProblemParser } from './problem/CodeRunProblemParser';
 import { CodeUpProblemParser } from './problem/CodeUpProblemParser';
@@ -206,6 +213,13 @@ export const parsers: Parser[] = [
   new CodeDrillsProblemParser(),
 
   new CodeforcesProblemParser(),
+  new Code360ProblemParser(),
+  new CodebreakerProblemParser(),
+  new GeeksforGeeksProblemParser(),
+  new LeetCodeProblemParser(),
+  new LintCodeProblemParser(),
+  new NTHUOnlineJudgeProblemParser(),
+  new TechieDelightProblemParser(),
   new CodeforcesContestParser(),
 
   new CodeMarshalProblemParser(),

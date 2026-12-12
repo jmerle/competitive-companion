@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as esbuild from 'esbuild';
+import { allMatchPatterns } from '../../src/submit/sites';
 import { requiredPermissions } from '../../src/utils/request';
 import { projectRoot } from '../utils';
 import { commonOptions, getBuildDirectory } from './utils';
@@ -20,6 +21,7 @@ await Promise.all(
         const packageJson = JSON.parse(packageJsonContent);
 
         const optionalHostPermissions = Object.values(requiredPermissions);
+        const submitPatterns = allMatchPatterns();
 
         const manifest: Record<string, any> = {
           manifest_version: 3,
@@ -32,7 +34,16 @@ await Promise.all(
           homepage_url: packageJson.repository,
 
           permissions: ['activeTab', 'contextMenus', 'storage', 'scripting'],
-          host_permissions: ['http://localhost/'],
+          host_permissions: ['http://localhost/', ...submitPatterns],
+
+          // Fills in and submits the judge's form when CP Editor opens a problem with a submission token
+          content_scripts: [
+            {
+              matches: submitPatterns,
+              js: ['js/submit-content.js'],
+              run_at: 'document_start',
+            },
+          ],
 
           icons: {
             '16': 'icons/icon-16.png',
@@ -133,6 +144,7 @@ const options: esbuild.BuildOptions = {
     path.resolve(projectRoot, 'src/background.ts'),
     path.resolve(projectRoot, 'src/content.ts'),
     path.resolve(projectRoot, 'src/options.ts'),
+    path.resolve(projectRoot, 'src/submit-content.ts'),
   ],
   outdir: path.resolve(buildDirectory, 'js'),
   bundle: true,
