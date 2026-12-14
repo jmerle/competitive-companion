@@ -3,7 +3,7 @@ import { browser } from '../utils/browser';
 import { config } from '../utils/config';
 import { sendToBackground } from '../utils/messaging';
 import { noop } from '../utils/noop';
-import { buildCpTemplate } from '../utils/cpTemplate';
+import { analyseInput, buildCpTemplate } from '../utils/cpTemplate';
 import { uuidv4 } from '../utils/random';
 import { Batch } from './Batch';
 import { InputConfiguration, OutputConfiguration } from './IOConfiguration';
@@ -74,6 +74,10 @@ export class Task implements Sendable {
       const code = buildCpTemplate(this.tests.map(test => test.input));
       if (code !== null) {
         self.cpeditorCpCode = code;
+        // The parts, for your own template in CP Editor ($(input) and $(testcases))
+        const analysis = analyseInput(this.tests.map(test => test.input));
+        self.cpeditorCpInput = analysis !== null ? analysis.lines.join('\n') : '';
+        self.cpeditorCpMulti = analysis === null ? 'unknown' : analysis.multi ? 'yes' : 'no';
       }
     } catch (err) {
       // Never let this stop the problem from being sent

@@ -344,20 +344,36 @@ template <class... T> void dbgOut(const T &...x) { ((cerr << x << ' '), ...); ce
 /**
  * Returns the ready file, or null when there are no samples to learn from.
  */
+function findPlan(samples: string[]): Plan | null {
+  // The first guess that reads every sample exactly
+  for (const candidate of candidates(samples[0])) {
+    if (samples.every(input => fits(candidate, input))) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+/**
+ * The input reading code alone (no indentation) and whether there are several test cases,
+ * so CP Editor can put them into your own template. null when the samples are unclear.
+ */
+export function analyseInput(inputs: string[]): { lines: string[]; multi: boolean } | null {
+  const samples = inputs.filter(input => input.trim().length > 0);
+  if (samples.length === 0) {
+    return null;
+  }
+  const plan = findPlan(samples);
+  return plan === null ? null : { lines: readingCode(plan.schema), multi: plan.multi };
+}
+
 export function buildCpTemplate(inputs: string[]): string | null {
   const samples = inputs.filter(input => input.trim().length > 0);
   if (samples.length === 0) {
     return null;
   }
 
-  // The first guess that reads every sample exactly
-  let plan: Plan | null = null;
-  for (const candidate of candidates(samples[0])) {
-    if (samples.every(input => fits(candidate, input))) {
-      plan = candidate;
-      break;
-    }
-  }
+  const plan = findPlan(samples);
 
   const body: string[] = plan !== null ? [...readingCode(plan.schema).map(line => `    ${line}`), ''] : [];
   body.push('    $(cursor)');
