@@ -2,8 +2,11 @@ import pLimit from 'p-limit';
 import type { Menus, Runtime, Tabs } from 'webextension-polyfill';
 import { getHosts } from './hosts/hosts';
 import { Message, MessageAction } from './models/messaging';
+import { pageWorld } from './submit/pageWorld';
+import { SUBMIT_MESSAGE } from './submit/protocol';
 import { browser } from './utils/browser';
 import { sendToContent } from './utils/messaging';
+import { noop } from './utils/noop';
 import { request, requiredPermissions } from './utils/request';
 
 declare global {
@@ -136,13 +139,13 @@ async function makeRequest(
   }
 }
 
-async function handleMessage(message: Message | any, sender: Runtime.MessageSender): Promise<void> {
+function handleMessage(message: Message | any, sender: Runtime.MessageSender): void {
   if (!sender.tab) {
     return;
   }
 
   if (message.action === MessageAction.SendTask) {
-    sendTask(sender.tab.id, message.payload.messageId, message.payload.message);
+    sendTask(sender.tab.id, message.payload.messageId, message.payload.message).catch(noop);
   } else if (message.action === MessageAction.Fetch) {
     makeRequest(
       sender.tab.id,
@@ -150,11 +153,73 @@ async function handleMessage(message: Message | any, sender: Runtime.MessageSend
       message.payload.url,
       message.payload.options,
       message.payload.retries,
-    );
+    ).catch(noop);
   }
+}
+
+// ---------- Submitting from CP Editor ----------
+
+function cpEditorUrl(port: unknown, token: unknown, suffix = ''): string {
+  if (!Number.isInteger(port) || (port as number) < 1 || (port as number) > 65535) {
+    throw new Error('invalid CP Editor port');
+  }
+  if (typeof token !== 'string' || !/^[0-9a-f]{32}$/.test(token)) {
+    throw new Error('invalid submission token');
+  }
+  return `http://localhost:${port}/cpeditor/submission/${token}${suffix}`;
+}
+
+async function handleSubmitMessage(message: any, sender: Runtime.MessageSender): Promise<unknown> {
+  if (message.op === 'job') {
+    const response = await fetch(cpEditorUrl(message.port, message.token), { cache: 'no-store' });
+    if (response.status === 404 || response.status === 410) {
+      return null;
+    }
+    if (!response.ok) {
+      throw new Error(`CP Editor answered with status ${response.status}`);
+    }
+    return response.json();
+  }
+
+  if (message.op === 'finish') {
+    const response = await fetch(cpEditorUrl(message.port, message.token, '/done'), {
+      method: 'POST',
+      cache: 'no-store',
+    });
+    return response.ok;
+  }
+
+  if (message.op === 'page') {
+    const results = await (browser.scripting.executeScript as any)({
+      target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] },
+      world: 'MAIN',
+      func: pageWorld,
+      args: [message.pageOp, message.payload === undefined ? null : message.payload],
+    });
+    return results && results[0] ? results[0].result : null;
+  }
+
+  throw new Error(`unknown operation ${message.op}`);
+}
+
+function handleSubmitListener(
+  message: any,
+  sender: Runtime.MessageSender,
+  sendResponse: (response: any) => void,
+): boolean {
+  if (!message || message.type !== SUBMIT_MESSAGE || !sender.tab) {
+    return false;
+  }
+
+  handleSubmitMessage(message, sender)
+    .then(result => sendResponse({ ok: true, result }))
+    .catch(err => sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }));
+
+  return true;
 }
 
 browser.action.onClicked.addListener(onAction);
 browser.contextMenus.onClicked.addListener(onContextMenu);
 browser.runtime.onMessage.addListener(handleMessage);
+browser.runtime.onMessage.addListener(handleSubmitListener as any);
 browser.runtime.onInstalled.addListener(createContextMenu);
