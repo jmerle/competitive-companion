@@ -252,6 +252,71 @@ export function pageWorld(op: string, payload: any): any {
     };
   };
 
+  // Works with any code editor, even when the page hides its JavaScript API: click into the editor,
+  // select everything (Cmd/Ctrl+A) and paste, exactly like doing it by hand.
+  const pressSelectAll = (target: Element): void => {
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    for (const type of ['keydown', 'keyup']) {
+      const ev = new KeyboardEvent(type, {
+        key: 'a',
+        code: 'KeyA',
+        metaKey: mac,
+        ctrlKey: !mac,
+        bubbles: true,
+        cancelable: true,
+      });
+      // Older editors read keyCode, which cannot be set through the constructor
+      Object.defineProperty(ev, 'keyCode', { get: () => 65 });
+      Object.defineProperty(ev, 'which', { get: () => 65 });
+      target.dispatchEvent(ev);
+    }
+  };
+
+  const pasteInto = (target: HTMLElement, code: string): boolean => {
+    const data = new DataTransfer();
+    data.setData('text/plain', code);
+    const ev = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    target.dispatchEvent(ev);
+    return ev.defaultPrevented; // the editor handled the paste itself
+  };
+
+  const findPaste = (scope: Element): Handle => {
+    const editors = [
+      ...scope.querySelectorAll('.monaco-editor, .ace_editor, .CodeMirror, .cm-editor, [contenteditable="true"]'),
+    ]
+      .filter(isVisible)
+      .filter(el => !(el.closest('[aria-readonly="true"]') || el.classList.contains('read-only')))
+      .sort((a, b) => area(b) - area(a));
+    const editor = editors[0];
+    if (!editor) {
+      return null;
+    }
+    const input = editor.querySelector<HTMLElement>(
+      'textarea.inputarea, .native-edit-context, textarea.ace_text-input, .CodeMirror textarea, .cm-content, textarea',
+    );
+    const target = input || (editor as HTMLElement);
+    return {
+      kind: 'paste',
+      set(code: string) {
+        (editor as HTMLElement).scrollIntoView({ block: 'center' });
+        target.focus();
+        pressSelectAll(target);
+        if (target.isContentEditable) {
+          document.execCommand('selectAll');
+        }
+        if (!pasteInto(target, code)) {
+          // The editor ignored the paste event: insert as typed text instead
+          if (target instanceof HTMLTextAreaElement) {
+            target.select();
+          }
+          document.execCommand('insertText', false, code);
+        }
+      },
+      // A pasted editor cannot be read back without its API
+      get: () => null,
+    };
+  };
+
   const findEditor = (request: EditorRequest): Handle => {
     const scope = scopeElement(request.scope);
     if (!scope) {
@@ -265,9 +330,11 @@ export function pageWorld(op: string, payload: any): any {
       ace: findAce,
       cm5: findCm5,
       cm6: findCm6,
+      paste: findPaste,
       textarea: s => findTextarea(s),
     };
-    const order = ['monaco', 'ace', 'cm5', 'cm6', 'textarea'];
+    // "paste" comes before "textarea" so a test-case input box is never mistaken for the code editor
+    const order = ['monaco', 'ace', 'cm5', 'cm6', 'paste', 'textarea'];
     if (request.prefer && finders[request.prefer]) {
       order.splice(order.indexOf(request.prefer), 1);
       order.unshift(request.prefer);

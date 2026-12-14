@@ -222,7 +222,7 @@ async function putCode(ctx: SubmitContext, step: EditorStep): Promise<CodeResult
   }
 
   // Editors that only accept typed input cannot be read back; accept them as filled
-  const verified = result.verified === true || result.kind === 'cm6-input';
+  const verified = result.verified === true || result.kind === 'cm6-input' || result.kind === 'paste';
   return { ok: true, verified, near, error: verified ? undefined : 'the editor did not take the code exactly' };
 }
 

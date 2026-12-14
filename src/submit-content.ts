@@ -32,7 +32,24 @@ async function call(op: string, data: Record<string, any>): Promise<any> {
 
 const backgroundBridge: Bridge = {
   getJob: (handoff: Handoff) => call('job', { port: handoff.port, token: handoff.token }),
-  finish: (handoff: Handoff) => call('finish', { port: handoff.port, token: handoff.token }),
+  finish: async (handoff: Handoff) => {
+    if (handoff.inline === undefined) {
+      return call('finish', { port: handoff.port, token: handoff.token });
+    }
+    // The code came in the address: remember in this tab that it was submitted, so it is never sent twice,
+    // and tell CP Editor too when it can be reached
+    const key = `__cpeditorSubmitted_${handoff.token}`;
+    try {
+      if (sessionStorage.getItem(key) !== null) {
+        return false;
+      }
+      sessionStorage.setItem(key, '1');
+    } catch (err) {
+      // sessionStorage unavailable: still submit once
+    }
+    call('finish', { port: handoff.port, token: handoff.token }).catch((): void => undefined);
+    return true;
+  },
   page: (pageOp: string, payload: any) => call('page', { pageOp, payload }),
 };
 
@@ -60,7 +77,8 @@ function whenReady(fn: () => void): void {
 export async function runSubmission(handoff: Handoff, site: SiteDefinition, bridge: Bridge): Promise<Outcome> {
   let job: SubmitJob | null;
   try {
-    job = await bridge.getJob(handoff);
+    // The code travels in the address when possible; otherwise ask CP Editor for it
+    job = handoff.inline !== undefined ? handoff.inline : await bridge.getJob(handoff);
   } catch (err) {
     return {
       status: 'failed',
