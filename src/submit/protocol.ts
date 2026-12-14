@@ -14,6 +14,9 @@ export interface Handoff {
   token: string;
   // Set once the content script has moved the tab to the site's submit page
   navigated?: boolean;
+  // The job itself, when CP Editor put it in the address ("&cpeditor-job=<base64url JSON>"),
+  // so nothing has to be fetched from CP Editor
+  inline?: SubmitJob;
 }
 
 export interface SubmitJob {
@@ -27,29 +30,56 @@ export interface SubmitJob {
   autoSubmit?: boolean;
 }
 
-const HANDOFF_REGEX = /(^#|&)cpeditor-submit=(\d{1,5}):([0-9a-f]{32})/i;
+const HANDOFF_REGEX = /^(\d{1,5}):([0-9a-f]{32})$/i;
+
+function decodeJob(encoded: string, token: string): SubmitJob | undefined {
+  try {
+    const b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    const binary = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    const job = JSON.parse(new TextDecoder().decode(bytes));
+    if (typeof job.source !== 'string' || typeof job.language !== 'string') {
+      return undefined;
+    }
+    return {
+      token,
+      url: typeof job.url === 'string' ? job.url : '',
+      language: job.language,
+      source: job.source,
+      autoSubmit: typeof job.autoSubmit === 'boolean' ? job.autoSubmit : undefined,
+    };
+  } catch (err) {
+    return undefined;
+  }
+}
 
 export function parseHandoffFromHash(hash: string): { handoff: Handoff | null; remainingHash: string } {
-  const match = HANDOFF_REGEX.exec(hash);
-  if (match === null) {
+  const parts = hash.replace(/^#/, '').split('&');
+  let handoff: Handoff | null = null;
+  let jobPart: string | null = null;
+  const rest: string[] = [];
+
+  for (const part of parts) {
+    if (part.startsWith(HASH_KEY + '=')) {
+      const match = HANDOFF_REGEX.exec(part.slice(HASH_KEY.length + 1));
+      const port = match !== null ? parseInt(match[1], 10) : 0;
+      if (match !== null && port >= 1 && port <= 65535) {
+        handoff = { port, token: match[2].toLowerCase() };
+      }
+    } else if (part.startsWith('cpeditor-job=')) {
+      jobPart = part.slice('cpeditor-job='.length);
+    } else if (part.length > 0) {
+      rest.push(part);
+    }
+  }
+
+  if (handoff === null) {
     return { handoff: null, remainingHash: hash };
   }
-
-  const port = parseInt(match[2], 10);
-  if (port < 1 || port > 65535) {
-    return { handoff: null, remainingHash: hash };
+  if (jobPart !== null) {
+    handoff.inline = decodeJob(jobPart, handoff.token);
   }
-
-  let remaining = hash.slice(0, match.index) + hash.slice(match.index + match[0].length);
-  if (match[1] === '#') {
-    // "#cpeditor-submit=...&rest" -> "#rest", "#cpeditor-submit=..." -> ""
-    remaining = remaining.length > 0 ? '#' + remaining.replace(/^&/, '') : '';
-  }
-  if (remaining === '#') {
-    remaining = '';
-  }
-
-  return { handoff: { port, token: match[3].toLowerCase() }, remainingHash: remaining };
+  return { handoff, remainingHash: rest.length > 0 ? '#' + rest.join('&') : '' };
 }
 
 export function isValidHandoff(value: any): value is Handoff {
