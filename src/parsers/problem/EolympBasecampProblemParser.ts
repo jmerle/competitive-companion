@@ -6,7 +6,7 @@ import { request } from '../../utils/request';
 import { Parser } from '../Parser';
 
 interface FlightData {
-  rows: any[];
+  rows: Record<string, any>;
   texts: Record<string, string>;
 }
 
@@ -26,16 +26,18 @@ export class EolympBasecampProblemParser extends Parser {
     const task = new TaskBuilder('Eolymp').setUrl(url);
 
     const flightData = this.getFlightData(elem);
-    const problem = this.findProblem(flightData.rows);
+    const problem = this.findProblem(flightData.rows, flightData);
     if (problem === null) {
       throw new Error('Problem data not found, make sure you are signed in if the problem requires it');
     }
 
-    const resolve = (value: string): string => this.resolveString(value, flightData.texts);
-    const rows: any[] = problem.content.render.children;
+    const resolve = (value: any): any => this.resolveReference(value, flightData);
+    const rows: any[] = this.getStatementRows(problem, flightData).map(resolve);
 
     const heading = rows.find(row => row.type === 'heading');
-    const headingText = (heading?.children ?? []).map((child: any) => resolve(child.attr?.text ?? '')).join('');
+    const headingText = (resolve(heading?.children) ?? [])
+      .map((child: any) => resolve(resolve(child).attr?.text ?? ''))
+      .join('');
     task.setName(problem.title ? resolve(problem.title) : headingText);
 
     const pageTitle = (elem.querySelector('title')?.textContent ?? '').replace(/ — Basecamp$/, '').trim();
@@ -58,7 +60,7 @@ export class EolympBasecampProblemParser extends Parser {
           task.setMemoryLimit(Math.floor(memoryLimit / 1024 / 1024));
         }
       } else if (row.type === 'problem-examples') {
-        for (const child of row.children ?? []) {
+        for (const child of (resolve(row.children) ?? []).map(resolve)) {
           if (child.type === 'problem-example-hint') {
             const input = await this.fetchExample(child.attr['input-ref']);
             const output = await this.fetchExample(child.attr['output-ref']);
@@ -76,7 +78,8 @@ export class EolympBasecampProblemParser extends Parser {
   /**
    * Parses the React Server Components payload that Next.js embeds in the page.
    * It consists of `<id>:<json>\n` rows, plus `<id>:T<hex byte length>,<text>` rows for large strings,
-   * which are not newline-terminated and are referenced from other rows as `$<id>`.
+   * which are not newline-terminated. Rows are referenced from other rows as `$<id>`,
+   * optionally followed by a path to a value inside that row, like `$<id>:props:node`.
    */
   private getFlightData(elem: Element): FlightData {
     let payload = '';
@@ -96,7 +99,7 @@ export class EolympBasecampProblemParser extends Parser {
     const decoder = new TextDecoder();
     const decode = (start: number, end: number): string => decoder.decode(bytes.subarray(start, end));
 
-    const data: FlightData = { rows: [], texts: {} };
+    const data: FlightData = { rows: {}, texts: {} };
 
     let position = 0;
     while (position < bytes.length) {
@@ -120,7 +123,7 @@ export class EolympBasecampProblemParser extends Parser {
         }
 
         try {
-          data.rows.push(JSON.parse(decode(colon + 1, end)));
+          data.rows[id] = JSON.parse(decode(colon + 1, end));
         } catch (err) {
           // Not all rows are plain JSON (e.g. module imports), those are not interesting
         }
@@ -132,17 +135,17 @@ export class EolympBasecampProblemParser extends Parser {
     return data;
   }
 
-  private findProblem(value: any): any {
+  private findProblem(value: any, data: FlightData): any {
     if (typeof value !== 'object' || value === null) {
       return null;
     }
 
-    if (Array.isArray(value.content?.render?.children)) {
+    if (this.getStatementRows(value, data) !== null) {
       return value;
     }
 
     for (const child of Object.values(value)) {
-      const problem = this.findProblem(child);
+      const problem = this.findProblem(child, data);
       if (problem !== null) {
         return problem;
       }
@@ -151,16 +154,43 @@ export class EolympBasecampProblemParser extends Parser {
     return null;
   }
 
-  private resolveString(value: string, texts: Record<string, string>): string {
+  private getStatementRows(problem: any, data: FlightData): any[] | null {
+    const content = this.resolveReference(problem.content, data);
+    const render = this.resolveReference(content?.render, data);
+    const rows = this.resolveReference(render?.children, data);
+    return Array.isArray(rows) ? rows : null;
+  }
+
+  private resolveReference(value: any, data: FlightData): any {
+    if (typeof value !== 'string') {
+      return value;
+    }
+
     if (value.startsWith('$$')) {
       return value.substring(1);
     }
 
-    if (value.startsWith('$')) {
-      return texts[value.substring(1)] ?? value;
+    const match = /^\$([0-9a-f]+)((?::[^:]+)*)$/.exec(value);
+    if (match === null) {
+      return value;
     }
 
-    return value;
+    const [, id, path] = match;
+    if (id in data.texts) {
+      return data.texts[id];
+    }
+
+    let result = data.rows[id];
+    for (const key of path.split(':').slice(1)) {
+      result = this.resolveReference(result, data);
+
+      // React elements are serialized as ["$", type, key, props]
+      const isElement = Array.isArray(result) && result[0] === '$';
+      const elementIndex = isElement ? ['type', 'key', 'props'].indexOf(key) : -1;
+      result = result?.[elementIndex === -1 ? key : elementIndex + 1];
+    }
+
+    return result ?? value;
   }
 
   private async fetchExample(url: string): Promise<string> {
