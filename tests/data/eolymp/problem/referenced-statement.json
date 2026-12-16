@@ -1,0 +1,31 @@
+{
+  "url": "https://eolymp.com/problems/12336",
+  "parser": "EolympBasecampProblemParser",
+  "result": {
+    "name": "Square of Fortune",
+    "group": "Eolymp - Basecamp",
+    "url": "https://eolymp.com/problems/12336",
+    "interactive": false,
+    "memoryLimit": 128,
+    "timeLimit": 1000,
+    "tests": [
+      {
+        "input": "10\n",
+        "output": "33.333333\n"
+      }
+    ],
+    "testType": "single",
+    "input": {
+      "type": "stdin"
+    },
+    "output": {
+      "type": "stdout"
+    },
+    "languages": {
+      "java": {
+        "mainClass": "Main",
+        "taskClass": "SquareOfFortune"
+      }
+    }
+  }
+}
