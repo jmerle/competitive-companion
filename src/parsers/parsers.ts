@@ -107,6 +107,7 @@ import { KattisProblemParser } from './problem/KattisProblemParser';
 import { KEPUZProblemParser } from './problem/KEPUZProblemParser';
 import { KilonovaProblemParser } from './problem/KilonovaProblemParser';
 import { LanqiaoProblemParser } from './problem/LanqiaoProblemParser';
+import { LeetCodeProblemParser } from './problem/LeetCodeProblemParser';
 import { LibraryCheckerOldProblemParser } from './problem/LibraryCheckerOldProblemParser';
 import { LibraryCheckerProblemParser } from './problem/LibraryCheckerProblemParser';
 import { LibreOJProblemParser } from './problem/LibreOJProblemParser';
@@ -302,6 +303,8 @@ export const parsers: Parser[] = [
 
   new LanqiaoProblemParser(),
   new LanqiaoContestParser(),
+
+  new LeetCodeProblemParser(),
 
   new LibraryCheckerProblemParser(),
   new LibraryCheckerOldProblemParser(),

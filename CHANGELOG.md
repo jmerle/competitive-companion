@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Add support for NZOI
+- Add support for LeetCode
 
 ## [2.65.0](https://github.com/jmerle/competitive-companion/releases/tag/2.65.0) (2026-06-29)
 - Add support for Wincent DragonByte (thanks [@EgorKulikov](https://github.com/EgorKulikov))
