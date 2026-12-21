@@ -113,10 +113,16 @@ export class CodeforcesProblemParser extends Parser {
     const lines = [...block.querySelectorAll('.test-example-line')];
 
     if (lines.length === 0) {
-      return decodeHtml(block.innerHTML);
+      return this.getTestText(block);
     }
 
-    return [...lines].map(el => (el.querySelector('br') === null ? decodeHtml(el.innerHTML) : '')).join('\n');
+    return [...lines].map(el => (el.querySelector('br') === null ? this.getTestText(el) : '')).join('\n');
+  }
+
+  private getTestText(elem: Element): string {
+    // Literal "<" is escaped as "&lt;" in innerHTML, so this only removes real markup.
+    const html = elem.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '');
+    return decodeHtml(html);
   }
 
   private parseAcmSguRuProblemInsideTable(html: string, task: TaskBuilder): void {
