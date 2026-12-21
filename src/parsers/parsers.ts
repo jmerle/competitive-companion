@@ -107,6 +107,7 @@ import { KattisProblemParser } from './problem/KattisProblemParser';
 import { KEPUZProblemParser } from './problem/KEPUZProblemParser';
 import { KilonovaProblemParser } from './problem/KilonovaProblemParser';
 import { LanqiaoProblemParser } from './problem/LanqiaoProblemParser';
+import { LeetCodeProblemParser } from './problem/LeetCodeProblemParser';
 import { LibraryCheckerOldProblemParser } from './problem/LibraryCheckerOldProblemParser';
 import { LibraryCheckerProblemParser } from './problem/LibraryCheckerProblemParser';
 import { LibreOJProblemParser } from './problem/LibreOJProblemParser';
@@ -123,6 +124,7 @@ import { NepsAcademyProblemParser } from './problem/NepsAcademyProblemParser';
 import { NewtonSchoolProblemParser } from './problem/NewtonSchoolProblemParser';
 import { NOJProblemParser } from './problem/NOJProblemParser';
 import { NowCoderProblemParser } from './problem/NowCoderProblemParser';
+import { NZOIProblemParser } from './problem/NZOIProblemParser';
 import { OlinfoProblemParser } from './problem/OlinfoProblemParser';
 import { OlympicodeProblemParser } from './problem/OlympicodeProblemParser';
 import { OmegaUpProblemParser } from './problem/OmegaUpProblemParser';
@@ -302,6 +304,8 @@ export const parsers: Parser[] = [
   new LanqiaoProblemParser(),
   new LanqiaoContestParser(),
 
+  new LeetCodeProblemParser(),
+
   new LibraryCheckerProblemParser(),
   new LibraryCheckerOldProblemParser(),
 
@@ -338,6 +342,8 @@ export const parsers: Parser[] = [
   new NOJContestParser(),
 
   new NowCoderProblemParser(),
+
+  new NZOIProblemParser(),
 
   new OlinfoProblemParser(),
 
