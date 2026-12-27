@@ -19,16 +19,21 @@ export class NepsAcademyProblemParser extends Parser {
     const elem = htmlToElement(html);
     const task = new TaskBuilder('Neps Academy').setUrl(url);
 
-    task.setName(elem.querySelector('.grid-item-main .v-card h1').textContent);
+    task.setName(elem.querySelector('.exercise-title').textContent.trim());
 
-    const blocks = elem.querySelectorAll('.exercise-table .table-column > div');
-    for (let i = 0; i < blocks.length - 1; i += 2) {
-      task.addTest(blocks[i].textContent.trimStart(), blocks[i + 1].textContent.trimStart());
+    for (const row of elem.querySelectorAll<HTMLTableRowElement>('tr.exercise-example')) {
+      // An empty input cell has a message instead of a code block.
+      const [input, output] = Array.from(
+        row.cells,
+        cell => cell.querySelector('.exercise-example__code')?.textContent ?? '',
+      );
+      task.addTest(input, output);
     }
 
-    const limitsStr = elem.querySelector('.exercise-submission-card > .v-card').textContent;
-    task.setTimeLimit(parseFloat(/([0-9.]+) second/.exec(limitsStr)[1]) * 1000);
-    task.setMemoryLimit(parseInt(/(\d+) mb/.exec(limitsStr)[1], 10));
+    const limits = elem.querySelector('.exercise-limits').textContent;
+    const seconds = /(\d+(?:[.,]\d+)?)\s*s\b/.exec(limits)[1];
+    task.setTimeLimit(parseFloat(seconds.replace(',', '.')) * 1000);
+    task.setMemoryLimit(parseInt(/(\d+)\s*MB/i.exec(limits)[1], 10));
 
     return task.build();
   }

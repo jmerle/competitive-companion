@@ -1,6 +1,7 @@
 {
   "url": "https://neps.academy/br/exercise/134",
   "parser": "NepsAcademyProblemParser",
+  "before": "beforeNepsAcademy",
   "result": {
     "name": "Soma Fácil",
     "group": "Neps Academy",
