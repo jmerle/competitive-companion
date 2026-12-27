@@ -69,6 +69,10 @@ export const beforeFunctions: { [name: string]: (page: Page) => Promise<void> } 
     await page.waitForSelector('a[aria-label="Download"]');
   },
 
+  async beforeNepsAcademy(page: Page): Promise<void> {
+    await page.waitForSelector('.exercise-example__code');
+  },
+
   async beforeNOJ(page: Page): Promise<void> {
     await page.waitForSelector('material-preloader.loaded');
   },
