@@ -60,6 +60,7 @@ A browser extension which parses competitive programming problems from various o
 | beecrowd                   | ✔              | ✔              |
 | BJTU OJ                    | ✔              |                |
 | Bloomberg CodeCon          | ✔              |                |
+| BROJ                       | ✔              |                |
 | BUCTOJ                     | ✔              | ✔              |
 | CodeChef                   | ✔              | ✔              |
 | CodeDrills                 | ✔              |                |

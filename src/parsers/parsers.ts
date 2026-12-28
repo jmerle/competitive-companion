@@ -67,6 +67,7 @@ import { BAPSOJProblemParser } from './problem/BAPSOJProblemParser';
 import { BeecrowdProblemParser } from './problem/BeecrowdProblemParser';
 import { BJTUOJProblemParser } from './problem/BJTUOJProblemParser';
 import { BloombergCodeConProblemParser } from './problem/BloombergCodeConProblemParser';
+import { BROJProblemParser } from './problem/BROJProblemParser';
 import { BUCTOJProblemParser } from './problem/BUCTOJProblemParser';
 import { CodeChefNewProblemParser } from './problem/CodeChefNewProblemParser';
 import { CodeChefOldProblemParser } from './problem/CodeChefOldProblemParser';
@@ -195,6 +196,8 @@ export const parsers: Parser[] = [
   new BJTUOJProblemParser(),
 
   new BloombergCodeConProblemParser(),
+
+  new BROJProblemParser(),
 
   new BUCTOJProblemParser(),
   new BUCTOJContestParser(),
